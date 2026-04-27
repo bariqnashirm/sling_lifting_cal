@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lifting Capacity Calculator — D/d Ratio × Sling Angle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #0a0d12;
+    --bg-1: #0f1319;
+    --bg-2: #161b24;
+    --bg-3: #1d232e;
+    --line: #2a3140;
+    --line-bright: #3d4759;
+    --ink: #e8ecf2;
+    --ink-dim: #8893a7;
+    --ink-faint: #5a6478;
+    --accent: #ff6b1a;       /* safety orange */
+    --accent-bright: #ff8534;
+    --cyan: #4dd0e1;
+    --green: #00d18f;
+    --yellow: #ffc940;
+    --red: #ff4757;
+    --grid: rgba(77, 208, 225, 0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg-0);
+    color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255, 107, 26, 0.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(77, 208, 225, 0.06), transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* HEADER */
+  .topbar {
+    position: relative;
+    z-index: 2;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    padding: 14px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  .topbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--ink);
+  }
+
+  .topbar .brand-mark {
+    width: 28px;
+    height: 28px;
+    border: 1.5px solid var(--accent);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    font-weight: 700;
+    transform: rotate(45deg);
+  }
+  .topbar .brand-mark span { transform: rotate(-45deg); font-size: 13px; }
+
+  .topbar .meta { display: flex; gap: 24px; }
+  .topbar .meta span::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 2;
+    padding: 56px 32px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 32px; height: 1px;
+    background: var(--accent);
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 0.95;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent);
+    position: relative;
+  }
+  .hero h1 em::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 0; right: 0;
+    height: 4px;
+    background: var(--accent);
+    opacity: 0.3;
+  }
+
+  .hero p {
+    color: var(--ink-dim);
+    max-width: 720px;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* MAIN GRID */
+  .container {
+    position: relative;
+    z-index: 2;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 32px 80px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .container { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 60px; height: 1px;
+    background: var(--accent);
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  .panel-header .panel-id {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .panel-body { padding: 24px 20px; }
+
+  /* INPUT GROUP */
+  .input-group { margin-bottom: 28px; }
+  .input-group:last-child { margin-bottom: 0; }
+
+  .input-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .input-label .label-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .input-label .label-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+  .input-label .label-value .unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-left: 4px;
+    font-weight: 400;
+  }
+
+  /* Number input */
+  input[type=number] {
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  input[type=number]:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg-3);
+  }
+
+  /* Custom slider */
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 36px;
+    background: transparent;
+    margin: 0;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 6px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    border-radius: 0;
+  }
+  input[type=range]::-moz-range-track {
+    height: 6px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 22px;
+    background: var(--accent);
+    border: 2px solid var(--bg-0);
+    border-radius: 1px;
+    margin-top: -9px;
+    box-shadow: 0 0 12px rgba(255, 107, 26, 0.5);
+    cursor: grab;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px;
+    height: 22px;
+    background: var(--accent);
+    border: 2px solid var(--bg-0);
+    border-radius: 1px;
+    cursor: grab;
+    box-shadow: 0 0 12px rgba(255, 107, 26, 0.5);
+  }
+  input[type=range]:active::-webkit-slider-thumb { cursor: grabbing; }
+
+  .slider-marks {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    margin-top: 8px;
+    padding: 0 2px;
+  }
+
+  /* STATUS PILL */
+  .status-card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ink-dim);
+    padding: 14px 16px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s;
+  }
+  .status-card .status-icon {
+    width: 32px; height: 32px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+  }
+  .status-card .status-text {
+    flex: 1;
+  }
+  .status-card .status-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 2px;
+  }
+  .status-card .status-msg {
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .status-card.is-safe { border-left-color: var(--green); }
+  .status-card.is-safe .status-icon { color: var(--green); }
+  .status-card.is-warn { border-left-color: var(--yellow); }
+  .status-card.is-warn .status-icon { color: var(--yellow); }
+  .status-card.is-danger { border-left-color: var(--red); }
+  .status-card.is-danger .status-icon { color: var(--red); animation: blink 1.2s infinite; }
+  @keyframes blink { 50%{opacity:.4} }
+
+  /* DERATING TABLE */
+  .derating-table {
+    margin-top: 24px;
+    border: 1px solid var(--line);
+  }
+  .derating-table .table-title {
+    padding: 10px 14px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .derating-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .derating-table th, .derating-table td {
+    padding: 8px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  .derating-table th {
+    color: var(--ink-faint);
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .derating-table tr:last-child td { border-bottom: none; }
+  .derating-table .row-active td {
+    background: rgba(255, 107, 26, 0.08);
+    color: var(--accent-bright);
+  }
+  .derating-table .pct { color: var(--cyan); }
+  .derating-table .row-bad .pct { color: var(--red); }
+
+  /* RIGHT PANEL — Visualization */
+  .viz-panel { min-height: 600px; }
+  .viz-panel .panel-body { padding: 0; }
+
+  .viz-stage {
+    position: relative;
+    background:
+      linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+  }
+
+  .viz-stage svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .viz-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(77, 208, 225, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(77, 208, 225, 0.04) 1px, transparent 1px);
+    background-size: 30px 30px;
+    pointer-events: none;
+  }
+
+  .viz-corner {
+    position: absolute;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  .viz-corner.tl { top: 12px; left: 14px; }
+  .viz-corner.tr { top: 12px; right: 14px; }
+  .viz-corner.bl { bottom: 12px; left: 14px; }
+  .viz-corner.br { bottom: 12px; right: 14px; }
+
+  /* RESULT BAR */
+  .result-bar {
+    border-top: 1px solid var(--line);
+    background: var(--bg-2);
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 720px) {
+    .result-bar { grid-template-columns: 1fr; }
+  }
+
+  .stat {
+    border-left: 2px solid var(--line);
+    padding-left: 16px;
+  }
+  .stat.primary { border-left-color: var(--accent); }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    line-height: 1;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .stat.primary .stat-value { color: var(--accent); }
+  .stat-value .stat-unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-faint);
+    font-weight: 400;
+  }
+
+  /* Capacity bar */
+  .capacity-section {
+    border-top: 1px solid var(--line);
+    background: var(--bg-1);
+    padding: 22px 24px;
+  }
+  .capacity-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .capacity-header .pct-value {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .capacity-track {
+    height: 10px;
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+  }
+  .capacity-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+    transition: width 0.3s cubic-bezier(.4,0,.2,1);
+    position: relative;
+  }
+  .capacity-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgba(0,0,0,.15) 6px 8px);
+  }
+  .capacity-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+  }
+
+  /* FOOTER NOTE */
+  .footnote {
+    padding: 18px 24px;
+    background: var(--bg-2);
+    border-top: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--ink-faint);
+  }
+  .footnote strong { color: var(--accent); font-weight: 500; }
+
+  /* SVG visualization styling */
+  .sling-line { stroke: var(--cyan); stroke-width: 2.5; }
+  .sling-glow { stroke: var(--cyan); stroke-width: 7; opacity: 0.15; }
+  .hook-stroke { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .load-rect { fill: var(--bg-3); stroke: var(--accent); stroke-width: 1.5; }
+  .dim-line { stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 4 4; }
+  .annotation { fill: var(--ink-dim); font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.05em; }
+  .annotation-accent { fill: var(--accent); }
+  .annotation-cyan { fill: var(--cyan); }
+  .annotation-big { font-size: 14px; font-weight: 700; }
+
+  /* Animation */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .panel { animation: fadeUp .5s ease-out backwards; }
+  .panel:nth-child(1) { animation-delay: .1s; }
+  .panel:nth-child(2) { animation-delay: .2s; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><span>R</span></div>
+    <div>RIGGING.CALC <span style="color: var(--ink-faint); margin-left:8px;">/ v2.0</span></div>
+  </div>
+  <div class="meta">
+    <span>SYSTEM ONLINE</span>
+    <span style="color: var(--ink-faint);">REF: ASME B30.9</span>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">Sling Capacity Analysis</div>
+  <h1>Lifting Capacity<br><em>Calculator</em></h1>
+  <p>Visualisasi interaktif pengaruh <strong style="color:var(--ink)">D/d ratio</strong> dan <strong style="color:var(--ink)">sudut sling</strong> terhadap kapasitas angkat efektif. Geser parameter untuk melihat derating real-time.</p>
+</section>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- INPUT PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <span><span class="panel-id">01</span> · Input Parameters</span>
+      <span>LIVE</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- Status -->
+      <div class="status-card" id="statusBox">
+        <div class="status-icon" id="statusIcon">!</div>
+        <div class="status-text">
+          <div class="status-label">Operational Status</div>
+          <div class="status-msg" id="statusText">Calculating...</div>
+        </div>
+      </div>
+
+      <!-- WLL -->
+      <div class="input-group">
+        <div class="input-label">
+          <span class="label-text">Rated Capacity / WLL</span>
+          <span class="label-value"><span id="wllDisplay">10.0</span><span class="unit">TON</span></span>
+        </div>
+        <input id="wll" type="number" value="10" min="0.1" step="0.1">
+      </div>
+
+      <!-- D/d -->
+      <div class="input-group">
+        <div class="input-label">
+          <span class="label-text">D/d Ratio</span>
+          <span class="label-value"><span id="ddVal">6.0</span></span>
+        </div>
+        <input id="dd" type="range" min="1" max="10" value="6" step="0.1">
+        <div class="slider-marks">
+          <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+        </div>
+      </div>
+
+      <!-- Angle -->
+      <div class="input-group">
+        <div class="input-label">
+          <span class="label-text">Sling Angle (Horizontal)</span>
+          <span class="label-value"><span id="angleVal">60</span><span class="unit">°</span></span>
+        </div>
+        <input id="angle" type="range" min="30" max="90" value="60" step="1">
+        <div class="slider-marks">
+          <span>30°</span><span>45°</span><span>60°</span><span>75°</span><span>90°</span>
+        </div>
+      </div>
+
+      <!-- Derating Table -->
+      <div class="derating-table">
+        <div class="table-title">D/d Derating Reference</div>
+        <table id="deratingTable">
+          <thead>
+            <tr><th>D/d</th><th>Capacity</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr data-min="0" data-max="2" class="row-bad"><td>&lt; 2</td><td class="pct">N/A</td><td>UNSAFE</td></tr>
+            <tr data-min="2" data-max="3"><td>2</td><td class="pct">60%</td><td>DERATED</td></tr>
+            <tr data-min="3" data-max="4"><td>3</td><td class="pct">70%</td><td>DERATED</td></tr>
+            <tr data-min="4" data-max="5"><td>4</td><td class="pct">80%</td><td>DERATED</td></tr>
+            <tr data-min="5" data-max="6"><td>5</td><td class="pct">90%</td><td>NEAR</td></tr>
+            <tr data-min="6" data-max="11"><td>≥ 6</td><td class="pct">100%</td><td>FULL</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- VIZ PANEL -->
+  <div class="panel viz-panel">
+    <div class="panel-header">
+      <span><span class="panel-id">02</span> · Schematic View</span>
+      <span id="schemaTimestamp">RT-SYNC</span>
+    </div>
+
+    <div class="viz-stage">
+      <div class="viz-corner tl">FIG. 01 — Sling Geometry</div>
+      <div class="viz-corner tr" id="vizScale">SCALE 1:50</div>
+      <div class="viz-corner bl">θ = Angle from horizontal</div>
+      <div class="viz-corner br">D = Pin Ø  ·  d = Sling Ø</div>
+      <svg id="svg" viewBox="0 0 760 500" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <!-- Stats -->
+    <div class="result-bar">
+      <div class="stat primary">
+        <div class="stat-label">Effective Capacity</div>
+        <div class="stat-value"><span id="effective">0.00</span><span class="stat-unit">TON</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">D/d Factor</div>
+        <div class="stat-value"><span id="ddFactorVal">100</span><span class="stat-unit">%</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Angle Factor · sin(θ)</div>
+        <div class="stat-value"><span id="angFactorVal">0.866</span></div>
+      </div>
+    </div>
+
+    <!-- Capacity bar -->
+    <div class="capacity-section">
+      <div class="capacity-header">
+        <span>Capacity vs Original WLL</span>
+        <span class="pct-value"><span id="pctVal">0</span>%</span>
+      </div>
+      <div class="capacity-track">
+        <div class="capacity-fill" id="capacityFill" style="width:0%"></div>
+      </div>
+      <div class="capacity-meta">
+        <span>0 ton</span>
+        <span id="wllRefMax">10.0 ton (WLL)</span>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footnote">
+      <strong>FORMULA</strong> &nbsp; Effective ≈ WLL × Factor(D/d) × sin(θ) &nbsp;&nbsp;|&nbsp;&nbsp;
+      <strong>NOTE</strong> Verifikasi aktual lifting tetap mengacu pada sling tag, tabel pabrikan, ASME B30.9, dan perhitungan rigger / engineer bersertifikat.
+    </div>
+  </div>
+
+</div>
+
+<script>
+const wll = document.getElementById('wll');
+const dd = document.getElementById('dd');
+const angle = document.getElementById('angle');
+const svg = document.getElementById('svg');
+
+function ddFactor(x) {
+  if (x < 2) return 0;
+  if (x >= 6) return 1;
+  if (x < 3) return 0.6 + (x - 2) * 0.1;
+  if (x < 4) return 0.7 + (x - 3) * 0.1;
+  if (x < 5) return 0.8 + (x - 4) * 0.1;
+  return 0.9 + (x - 5) * 0.1;
+}
+
+function update() {
+  const W = parseFloat(wll.value) || 0;
+  const Dd = parseFloat(dd.value);
+  const th = parseFloat(angle.value);
+  const fdd = ddFactor(Dd);
+  const fang = Math.sin(th * Math.PI / 180);
+  const eff = W * fdd * fang;
+
+  // Update text
+  document.getElementById('wllDisplay').textContent = W.toFixed(1);
+  document.getElementById('ddVal').textContent = Dd.toFixed(1);
+  document.getElementById('angleVal').textContent = th.toFixed(0);
+  document.getElementById('effective').textContent = eff.toFixed(2);
+  document.getElementById('ddFactorVal').textContent = Math.round(fdd * 100);
+  document.getElementById('angFactorVal').textContent = fang.toFixed(3);
+  document.getElementById('wllRefMax').textContent = W.toFixed(1) + ' ton (WLL)';
+
+  const pct = W > 0 ? Math.max(0, Math.min(100, (eff / W) * 100)) : 0;
+  document.getElementById('pctVal').textContent = Math.round(pct);
+  document.getElementById('capacityFill').style.width = pct + '%';
+
+  // Status
+  const statusBox = document.getElementById('statusBox');
+  const statusIcon = document.getElementById('statusIcon');
+  const statusText = document.getElementById('statusText');
+  statusBox.classList.remove('is-safe', 'is-warn', 'is-danger');
+
+  if (Dd < 2 || th < 30) {
+    statusBox.classList.add('is-danger');
+    statusIcon.textContent = '×';
+    statusText.textContent = 'Unsafe — Tidak direkomendasikan untuk lifting.';
+  } else if (Dd < 5 || th < 45) {
+    statusBox.classList.add('is-warn');
+    statusIcon.textContent = '!';
+    statusText.textContent = 'Caution — Perlu derating dan evaluasi ulang.';
+  } else {
+    statusBox.classList.add('is-safe');
+    statusIcon.textContent = '✓';
+    statusText.textContent = 'Safe — Kondisi aman jika WLL tag terverifikasi.';
+  }
+
+  // Highlight active row
+  document.querySelectorAll('#deratingTable tbody tr').forEach(tr => {
+    const min = parseFloat(tr.dataset.min);
+    const max = parseFloat(tr.dataset.max);
+    tr.classList.toggle('row-active', Dd >= min && Dd < max);
+  });
+
+  draw(Dd, th, fdd, fang, eff, W);
+}
+
+function draw(Dd, th, fdd, fang, eff, W) {
+  svg.innerHTML = "";
+  const NS = "http://www.w3.org/2000/svg";
+
+  function el(name, attrs, parent = svg) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+  function txt(x, y, t, cls = 'annotation') {
+    const e = el("text", { x, y, class: cls });
+    e.textContent = t;
+    return e;
+  }
+
+  // Defs for gradient
+  const defs = el("defs", {});
+  const grad = el("linearGradient", { id: "loadGrad", x1: "0", y1: "0", x2: "0", y2: "1" }, defs);
+  el("stop", { offset: "0%", "stop-color": "#1d232e" }, grad);
+  el("stop", { offset: "100%", "stop-color": "#0f1319" }, grad);
+
+  const cx = 380;
+  const topY = 130;
+  const botY = 340;
+
+  // (Crosshair / attach point akan digambar nanti di apex sling sebenarnya)
+
+  // Sling geometry — dihitung berdasarkan sudut θ yang SEBENARNYA
+  // Anchor di bottom (pertemuan dengan load), titik atas dihitung dari sudut.
+  const angRadSling = th * Math.PI / 180;
+  const leftBot = cx - 60;
+  const rightBot = cx + 60;
+  // Panjang sling dipilih agar puncak nyaman dalam frame untuk semua θ (30°-90°)
+  // Pada θ kecil, sling lebih landai → kurangi panjang agar tidak meluap ke samping
+  const maxRise = botY - topY; // 210 px
+  const idealLen = maxRise / Math.sin(angRadSling);
+  const maxHorizReach = 200; // batasi reach horizontal kiri/kanan
+  const lenByHoriz = maxHorizReach / Math.cos(angRadSling);
+  const slingLen = Math.min(idealLen, lenByHoriz);
+  const leftTop = leftBot - slingLen * Math.cos(angRadSling);
+  const rightTop = rightBot + slingLen * Math.cos(angRadSling);
+  const slingTopY = botY - slingLen * Math.sin(angRadSling);
+
+  // Ground reference line (full horizontal across load level)
+  el("line", { x1: 200, y1: botY, x2: 560, y2: botY, class: "dim-line" });
+
+  // Sling glow
+  el("line", { x1: leftTop, y1: slingTopY, x2: leftBot, y2: botY, class: "sling-glow", "stroke-linecap": "round" });
+  el("line", { x1: rightTop, y1: slingTopY, x2: rightBot, y2: botY, class: "sling-glow", "stroke-linecap": "round" });
+
+  // Sling lines
+  el("line", { x1: leftTop, y1: slingTopY, x2: leftBot, y2: botY, class: "sling-line", "stroke-linecap": "round" });
+  el("line", { x1: rightTop, y1: slingTopY, x2: rightBot, y2: botY, class: "sling-line", "stroke-linecap": "round" });
+
+  // Sling endpoints (eyes)
+  el("circle", { cx: leftTop, cy: slingTopY, r: 6, fill: "none", stroke: "#4dd0e1", "stroke-width": 2 });
+  el("circle", { cx: rightTop, cy: slingTopY, r: 6, fill: "none", stroke: "#4dd0e1", "stroke-width": 2 });
+
+  // Top connecting bar (master link representation)
+  el("rect", { x: leftTop - 4, y: slingTopY - 4, width: rightTop - leftTop + 8, height: 8, fill: "none", stroke: "#4dd0e1", "stroke-width": 1.5, rx: 2 });
+
+  // Move attach point crosshair to actual sling apex (between two top eyes)
+  const apexX = (leftTop + rightTop) / 2;
+  const apexY = slingTopY;
+  el("line", { x1: apexX - 8, y1: apexY, x2: apexX + 8, y2: apexY, stroke: "#ff6b1a", "stroke-width": 1.5 });
+  el("line", { x1: apexX, y1: apexY - 8, x2: apexX, y2: apexY + 8, stroke: "#ff6b1a", "stroke-width": 1.5 });
+  el("circle", { cx: apexX, cy: apexY, r: 14, fill: "none", stroke: "#ff6b1a", "stroke-width": 1, "stroke-dasharray": "2 3" });
+  txt(apexX + 22, apexY + 4, "ATTACH POINT", "annotation annotation-accent").setAttribute("font-size", "9");
+
+  // Load box
+  el("rect", { x: 320, y: 340, width: 120, height: 80, class: "load-rect", rx: 1 });
+  // Load corner ticks
+  [[320,340],[440,340],[320,420],[440,420]].forEach(([x,y]) => {
+    el("circle", { cx: x, cy: y, r: 2, fill: "#ff6b1a" });
+  });
+  txt(380, 386, "LOAD", "annotation annotation-accent annotation-big").setAttribute("text-anchor", "middle");
+  txt(380, 404, eff.toFixed(2) + " t", "annotation").setAttribute("text-anchor", "middle");
+
+  // === ANGLE INDICATOR ===
+  // Vertex = pertemuan sling kiri dengan load (leftBot, botY).
+  // Sling naik ke KIRI-ATAS menuju (leftTop, topY).
+  // Sudut θ = sudut antara sling dan horizontal. Busur dibuka di kuadran KIRI-ATAS.
+  const angRad = th * Math.PI / 180;
+  const vx = leftBot;
+  const vy = botY;
+
+  // Arc parameters - perbesar agar lebih terlihat
+  const arcR = 48;
+
+  // Start of arc: pada garis horizontal-kiri dari vertex
+  const startX = vx - arcR;
+  const startY = vy;
+  // End of arc: pada arah sling (ke kiri-atas)
+  const endX = vx - arcR * Math.cos(angRad);
+  const endY = vy - arcR * Math.sin(angRad);
+
+  // Filled wedge — dibuka di antara horizontal dan sling
+  el("path", {
+    d: `M ${vx} ${vy} L ${startX} ${startY} A ${arcR} ${arcR} 0 0 1 ${endX} ${endY} Z`,
+    fill: "rgba(255, 107, 26, 0.18)", stroke: "none"
+  });
+
+  // Arc stroke
+  el("path", {
+    d: `M ${startX} ${startY} A ${arcR} ${arcR} 0 0 1 ${endX} ${endY}`,
+    fill: "none", stroke: "#ff6b1a", "stroke-width": 1.8
+  });
+
+  // Tick mark di kiri vertex menandai titik awal pengukuran
+  el("line", {
+    x1: startX, y1: vy - 4,
+    x2: startX, y2: vy + 4,
+    stroke: "#ff6b1a", "stroke-width": 1.5
+  });
+
+  // Label angle — ditempatkan TEPAT di tengah wedge (di dalam busur)
+  // Bisektor: arah (-cos(θ/2), -sin(θ/2)). Jarak: sekitar 60% dari radius agar di dalam wedge.
+  const halfAng = angRad / 2;
+  const labelR = arcR * 0.62;
+  const lx = vx - labelR * Math.cos(halfAng);
+  const ly = vy - labelR * Math.sin(halfAng);
+
+  const labelText = th.toFixed(0) + "°";
+  const angleLabel = txt(lx, ly + 4, labelText, "annotation annotation-accent annotation-big");
+  angleLabel.setAttribute("text-anchor", "middle");
+  angleLabel.setAttribute("font-size", "13");
+
+  // Untuk sudut sangat kecil (<35°), wedge terlalu sempit untuk label di dalam.
+  // Pindahkan label ke luar busur dengan pill background.
+  if (th < 35) {
+    // Hapus label yang sudah dibuat tadi
+    angleLabel.remove();
+    const outerR = arcR + 22;
+    const olx = vx - outerR * Math.cos(halfAng);
+    const oly = vy - outerR * Math.sin(halfAng);
+    const pillW = labelText.length * 10 + 12;
+    const pillH = 22;
+    el("rect", {
+      x: olx - pillW / 2, y: oly - pillH / 2,
+      width: pillW, height: pillH,
+      fill: "#0f1319", stroke: "#ff6b1a", "stroke-width": 1.2, rx: 3
+    });
+    const outerLabel = txt(olx, oly + 5, labelText, "annotation annotation-accent annotation-big");
+    outerLabel.setAttribute("text-anchor", "middle");
+    outerLabel.setAttribute("font-size", "13");
+  }
+
+  // "HORIZ" label di garis ground reference, sebelah kiri vertex
+  const horizLabel = txt(startX - 6, vy + 14, "HORIZ", "annotation");
+  horizLabel.setAttribute("text-anchor", "end");
+  horizLabel.setAttribute("font-size", "9");
+
+  // D/d visualization on RIGHT side as inset diagram
+  const insetX = 600;
+  const insetY = 180;
+  const D = 30 + Math.min(Dd, 10) * 4;
+  const slingThickness = 8;
+
+  // Inset frame
+  el("rect", { x: insetX - 70, y: insetY - 60, width: 140, height: 150, fill: "rgba(15, 19, 25, 0.6)", stroke: "#2a3140", "stroke-width": 1, rx: 2 });
+  txt(insetX - 64, insetY - 44, "D/d DETAIL", "annotation annotation-cyan").setAttribute("font-size", "9");
+
+  // Pin (D)
+  el("circle", { cx: insetX, cy: insetY, r: D / 2, fill: "none", stroke: "#ff6b1a", "stroke-width": 2 });
+  el("circle", { cx: insetX, cy: insetY, r: 2, fill: "#ff6b1a" });
+  // Diameter arrow
+  el("line", { x1: insetX - D/2, y1: insetY, x2: insetX + D/2, y2: insetY, stroke: "#ff6b1a", "stroke-width": 1, "stroke-dasharray": "2 2" });
+  txt(insetX - 4, insetY - 6, "D", "annotation annotation-accent annotation-big");
+
+  // Sling rope (d) - shown wrapping around
+  const ropeY = insetY + D/2 + slingThickness/2 + 4;
+  el("line", { x1: insetX - 35, y1: ropeY, x2: insetX + 35, y2: ropeY, stroke: "#4dd0e1", "stroke-width": slingThickness, "stroke-linecap": "round" });
+  txt(insetX + 22, ropeY + 4, "d", "annotation annotation-cyan annotation-big");
+
+  // Ratio readout
+  txt(insetX - 64, insetY + 78, `RATIO  ${Dd.toFixed(1)} : 1`, "annotation").setAttribute("font-size", "10");
+  txt(insetX - 64, insetY + 92, `FACTOR  ${Math.round(fdd * 100)}%`, "annotation annotation-accent").setAttribute("font-size", "10");
+
+  // Left side data readout
+  const dataX = 60;
+  let dY = 60;
+  const lineH = 22;
+  el("rect", { x: dataX - 15, y: dY - 30, width: 165, height: 130, fill: "rgba(15, 19, 25, 0.6)", stroke: "#2a3140", "stroke-width": 1, rx: 2 });
+
+  txt(dataX, dY - 14, "LIVE PARAMETERS", "annotation").setAttribute("font-size", "9");
+  txt(dataX, dY + 4, "WLL", "annotation").setAttribute("font-size", "10");
+  txt(dataX + 80, dY + 4, W.toFixed(1) + " t", "annotation annotation-accent annotation-big");
+
+  txt(dataX, dY + 4 + lineH, "D/d", "annotation").setAttribute("font-size", "10");
+  txt(dataX + 80, dY + 4 + lineH, Dd.toFixed(1), "annotation annotation-accent annotation-big");
+
+  txt(dataX, dY + 4 + lineH * 2, "θ", "annotation").setAttribute("font-size", "10");
+  txt(dataX + 80, dY + 4 + lineH * 2, th.toFixed(0) + "°", "annotation annotation-accent annotation-big");
+
+  txt(dataX, dY + 4 + lineH * 3, "EFF", "annotation").setAttribute("font-size", "10");
+  txt(dataX + 80, dY + 4 + lineH * 3, eff.toFixed(2) + " t", "annotation annotation-cyan annotation-big");
+
+  // Tension force indicator (downward arrow on load)
+  el("line", { x1: 380, y1: 430, x2: 380, y2: 460, stroke: "#ff4757", "stroke-width": 2 });
+  el("polygon", { points: "375,455 380,465 385,455", fill: "#ff4757" });
+  txt(390, 455, "W", "annotation").setAttribute("font-size", "11");
+  txt(390, 455, "W", "annotation").setAttribute("fill", "#ff4757");
+}
+
+[wll, dd, angle].forEach(x => x.addEventListener('input', update));
+update();
+</script>
+</body>
+</html>
