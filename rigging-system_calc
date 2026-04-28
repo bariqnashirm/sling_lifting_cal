@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rigging System Calculator — Connected Multi-Block</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #0a0d12; --bg-1: #0f1319; --bg-2: #161b24; --bg-3: #1d232e;
+    --line: #2a3140; --line-bright: #3d4759;
+    --ink: #e8ecf2; --ink-dim: #8893a7; --ink-faint: #5a6478;
+    --accent: #ff6b1a; --accent-bright: #ff8534;
+    --cyan: #4dd0e1; --green: #00d18f; --yellow: #ffc940; --red: #ff4757;
+    --grid: rgba(77, 208, 225, 0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg-0); color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif;
+    line-height: 1.5; min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; z-index: 0;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+  body::after {
+    content: ''; position: fixed; inset: 0;
+    background: radial-gradient(circle at 15% 10%, rgba(255, 107, 26, 0.08), transparent 40%), radial-gradient(circle at 85% 90%, rgba(77, 208, 225, 0.06), transparent 40%);
+    pointer-events: none; z-index: 0;
+  }
+  .topbar {
+    position: relative; z-index: 2;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    padding: 14px 32px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-dim);
+  }
+  .topbar .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); }
+  .topbar .brand-mark {
+    width: 28px; height: 28px; border: 1.5px solid var(--accent);
+    display: grid; place-items: center;
+    color: var(--accent); font-weight: 700; transform: rotate(45deg);
+  }
+  .topbar .brand-mark span { transform: rotate(-45deg); font-size: 13px; }
+  .topbar .meta { display: flex; gap: 24px; }
+  .topbar .meta span::before {
+    content: ''; display: inline-block;
+    width: 6px; height: 6px; background: var(--green); border-radius: 50%;
+    margin-right: 8px; vertical-align: middle;
+    box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .hero {
+    position: relative; z-index: 2;
+    padding: 40px 32px 16px;
+    max-width: 1500px; margin: 0 auto;
+  }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--accent);
+    letter-spacing: 0.2em; text-transform: uppercase;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 12px;
+  }
+  .hero-eyebrow::before { content: ''; width: 32px; height: 1px; background: var(--accent); }
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 5vw, 60px);
+    line-height: 0.95; letter-spacing: 0.01em; margin-bottom: 14px;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--ink-dim); max-width: 800px; font-size: 14px; line-height: 1.6; }
+  .toolbar {
+    max-width: 1500px; margin: 0 auto;
+    padding: 0 32px 16px; position: relative; z-index: 2;
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .toolbar .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--ink-faint); margin-right: 4px;
+  }
+  .toolbar .divider { width: 1px; height: 22px; background: var(--line); margin: 0 8px; }
+  .tb-btn {
+    padding: 7px 12px; background: var(--bg-2);
+    border: 1px solid var(--line); color: var(--ink-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; cursor: pointer;
+    transition: all 0.15s; border-radius: 2px;
+  }
+  .tb-btn:hover { background: var(--bg-3); border-color: var(--accent); color: var(--accent); }
+  .tb-btn.primary { background: rgba(255, 107, 26, 0.1); border-color: var(--accent); color: var(--accent); }
+  .tb-btn.primary:hover { background: rgba(255, 107, 26, 0.2); }
+  .tb-btn.cyan { background: rgba(77, 208, 225, 0.08); border-color: var(--cyan); color: var(--cyan); }
+  .tb-btn.cyan:hover { background: rgba(77, 208, 225, 0.18); }
+  .tb-btn.danger { color: var(--red); border-color: rgba(255, 71, 87, 0.3); }
+  .tb-btn.danger:hover { background: rgba(255, 71, 87, 0.1); border-color: var(--red); }
+  .container {
+    position: relative; z-index: 2;
+    max-width: 1500px; margin: 0 auto;
+    padding: 0 32px 80px;
+    display: grid; grid-template-columns: 380px 1fr;
+    gap: 24px; align-items: start;
+  }
+  @media (max-width: 1100px) { .container { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--bg-1); border: 1px solid var(--line);
+    border-radius: 4px; overflow: hidden; position: relative;
+  }
+  .panel::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; width: 60px; height: 1px; background: var(--accent);
+  }
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line); background: var(--bg-2);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-dim);
+  }
+  .panel-header .panel-id { color: var(--accent); font-weight: 700; }
+  .global-input { padding: 18px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+  .global-input .input-label {
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;
+  }
+  .global-input .label-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--ink-dim);
+  }
+  .global-input .label-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; color: var(--accent);
+    letter-spacing: 0.02em; line-height: 1;
+  }
+  .global-input .label-value .unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-faint);
+    margin-left: 4px; font-weight: 400;
+  }
+  input[type=number] {
+    width: 100%; padding: 11px 14px;
+    background: var(--bg-1); border: 1px solid var(--line);
+    border-radius: 2px; color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px; font-weight: 500;
+  }
+  input[type=number]:focus { outline: none; border-color: var(--accent); background: var(--bg-3); }
+  .blocks-list { max-height: 760px; overflow-y: auto; }
+  .blocks-list::-webkit-scrollbar { width: 6px; }
+  .blocks-list::-webkit-scrollbar-track { background: var(--bg-1); }
+  .blocks-list::-webkit-scrollbar-thumb { background: var(--line-bright); border-radius: 3px; }
+  .block-card { border-bottom: 1px solid var(--line); padding: 14px 16px; transition: background 0.15s; }
+  .block-card:hover { background: rgba(255, 107, 26, 0.03); }
+  .block-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .block-tag {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px; color: var(--accent);
+    letter-spacing: 0.05em; line-height: 1;
+  }
+  .block-tag .small {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; color: var(--ink-faint);
+    letter-spacing: 0.1em; margin-left: 6px; text-transform: uppercase;
+  }
+  .block-actions { display: flex; gap: 4px; }
+  .block-btn {
+    width: 24px; height: 24px;
+    background: var(--bg-2); border: 1px solid var(--line);
+    color: var(--ink-dim); cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 700;
+    border-radius: 2px; transition: all 0.15s;
+    display: grid; place-items: center;
+  }
+  .block-btn:hover { background: var(--bg-3); color: var(--ink); border-color: var(--accent); }
+  .block-btn.danger { color: var(--red); border-color: rgba(255, 71, 87, 0.3); }
+  .block-btn.danger:hover { background: rgba(255, 71, 87, 0.15); border-color: var(--red); }
+  .block-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  }
+  .block-row .row-label { color: var(--ink-faint); letter-spacing: 0.08em; text-transform: uppercase; }
+  .block-row .row-value { color: var(--cyan); font-weight: 500; }
+  .block-row .row-value.big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 17px; letter-spacing: 0.02em; color: var(--accent);
+  }
+  .mini-slider { margin: 6px 0; }
+  .mini-slider .slider-head {
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--ink-faint);
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3px;
+  }
+  .mini-slider .slider-val { color: var(--accent); font-weight: 700; }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 20px;
+    background: transparent; margin: 0; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--bg-3); border: 1px solid var(--line); }
+  input[type=range]::-moz-range-track { height: 4px; background: var(--bg-3); border: 1px solid var(--line); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 16px;
+    background: var(--accent); border: 2px solid var(--bg-0);
+    border-radius: 1px; margin-top: -7px;
+    box-shadow: 0 0 8px rgba(255, 107, 26, 0.4); cursor: grab;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 12px; height: 16px; background: var(--accent);
+    border: 2px solid var(--bg-0); border-radius: 1px; cursor: grab;
+  }
+  .lines-list {
+    margin-top: 8px; padding: 8px;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 2px;
+  }
+  .lines-list-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--ink-faint);
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .add-line-btn {
+    padding: 3px 8px;
+    background: rgba(77, 208, 225, 0.1); border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 0.1em;
+    cursor: pointer; border-radius: 2px; text-transform: uppercase;
+  }
+  .add-line-btn:hover { background: rgba(77, 208, 225, 0.18); }
+  .line-item { border-top: 1px dashed var(--line); padding: 8px 0 4px; }
+  .line-item:first-of-type { border-top: none; padding-top: 4px; }
+  .line-item-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .line-id {
+    width: 20px; height: 20px;
+    border: 1px solid var(--cyan); color: var(--cyan);
+    display: grid; place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 10px;
+    border-radius: 50%; flex-shrink: 0;
+  }
+  .line-meta {
+    flex: 1; display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; color: var(--ink-faint); letter-spacing: 0.06em;
+  }
+  .line-meta .v { color: var(--accent); }
+  .line-del-btn {
+    background: transparent; border: none;
+    color: var(--ink-faint); cursor: pointer;
+    font-size: 14px; padding: 0 4px; line-height: 1;
+  }
+  .line-del-btn:hover { color: var(--red); }
+  .conn-row {
+    display: grid; grid-template-columns: 70px 1fr;
+    gap: 8px; align-items: center; margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+  }
+  .conn-row label { color: var(--ink-faint); letter-spacing: 0.08em; text-transform: uppercase; }
+  .conn-select {
+    width: 100%; padding: 4px 6px;
+    background: var(--bg-1); border: 1px solid var(--line);
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; border-radius: 2px; cursor: pointer;
+  }
+  .conn-select:focus { outline: none; border-color: var(--cyan); }
+  .viz-panel { min-height: 700px; }
+  .viz-panel .panel-body { padding: 0; }
+  .viz-stage {
+    position: relative;
+    background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+    aspect-ratio: 14 / 10; overflow: hidden;
+  }
+  .viz-stage svg { width: 100%; height: 100%; display: block; }
+  .viz-stage::before {
+    content: ''; position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(77, 208, 225, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(77, 208, 225, 0.04) 1px, transparent 1px);
+    background-size: 30px 30px; pointer-events: none;
+  }
+  .viz-corner {
+    position: absolute;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 0.15em;
+    color: var(--ink-faint); text-transform: uppercase; pointer-events: none;
+  }
+  .viz-corner.tl { top: 12px; left: 14px; }
+  .viz-corner.tr { top: 12px; right: 14px; }
+  .viz-corner.bl { bottom: 12px; left: 14px; }
+  .viz-corner.br { bottom: 12px; right: 14px; }
+  .summary-bar {
+    border-top: 1px solid var(--line); background: var(--bg-2);
+    padding: 18px 22px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px;
+  }
+  @media (max-width: 720px) { .summary-bar { grid-template-columns: 1fr 1fr; } }
+  .stat { border-left: 2px solid var(--line); padding-left: 12px; }
+  .stat.primary { border-left-color: var(--accent); }
+  .stat.cyan { border-left-color: var(--cyan); }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--ink-faint); margin-bottom: 4px;
+  }
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px; line-height: 1;
+    color: var(--ink); letter-spacing: 0.02em;
+    display: flex; align-items: baseline; gap: 6px;
+  }
+  .stat.primary .stat-value { color: var(--accent); }
+  .stat.cyan .stat-value { color: var(--cyan); }
+  .stat-value .stat-unit { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-faint); font-weight: 400; }
+  .footnote {
+    padding: 14px 20px; background: var(--bg-2);
+    border-top: 1px solid var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; line-height: 1.7; color: var(--ink-faint);
+  }
+  .footnote strong { color: var(--accent); font-weight: 500; }
+  .footnote .formula { color: var(--cyan); }
+  .empty-state {
+    padding: 40px 20px; text-align: center;
+    color: var(--ink-faint);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; letter-spacing: 0.1em;
+  }
+  .annotation { fill: var(--ink-dim); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .annotation-accent { fill: var(--accent); }
+  .annotation-cyan { fill: var(--cyan); }
+  .annotation-red { fill: var(--red); }
+  .annotation-big { font-size: 13px; font-weight: 700; }
+  .draggable-node { cursor: move; }
+  .fixed-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fixed-pill {
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px 4px 4px 8px;
+    background: var(--bg-1);
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  }
+  .fixed-pill.anchor { border: 1px solid var(--green); }
+  .fixed-pill.anchor span { color: var(--green); }
+  .fixed-pill.load { border: 1px solid var(--red); }
+  .fixed-pill.load span { color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><span>R</span></div>
+    <div>RIGGING.CALC <span style="color: var(--ink-faint); margin-left:8px;">/ v4.0 CONNECTED</span></div>
+  </div>
+  <div class="meta">
+    <span>SYSTEM ONLINE</span>
+    <span style="color: var(--ink-faint);">REF: BLOCK LOAD MULTIPLIERS</span>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="hero-eyebrow">Connected Rigging System (Version 1.0)</div>
+  <h1>Rigging System<br><em>Calculator</em></h1>
+  <p>Bangun sistem rigging yang saling terhubung. Tiap line dapat berhubungan ke <span style="color: var(--green)">anchor</span> (titik tetap), <span style="color: var(--red)">load</span> (beban), atau ke <span style="color: var(--accent)">block lain</span>. Pulley, anchor, dan load semuanya bisa di-drag di canvas.</p>
+</section>
+
+<div class="toolbar">
+  <span class="label">Presets:</span>
+  <button class="tb-btn" data-preset="single">Single Block</button>
+  <button class="tb-btn" data-preset="cdef">Block C·D·E·F</button>
+  <button class="tb-btn" data-preset="ma2">2:1 Pulley</button>
+  <button class="tb-btn" data-preset="chain">Chain System</button>
+  <div class="divider"></div>
+  <span class="label">Add:</span>
+  <button class="tb-btn primary" id="addBlockBtn">+ Block</button>
+  <button class="tb-btn cyan" id="addAnchorBtn">+ Anchor</button>
+  <button class="tb-btn cyan" id="addLoadBtn">+ Load</button>
+  <div class="divider"></div>
+  <button class="tb-btn" id="toggleVectorBtn">◌ Show Vectors</button>
+  <button class="tb-btn danger" id="clearAllBtn" style="margin-left: auto;">⌫ Clear All</button>
+</div>
+
+<div class="container">
+
+  <div class="panel">
+    <div class="panel-header">
+      <span><span class="panel-id">01</span> · System Configuration</span>
+      <span>LIVE</span>
+    </div>
+
+    <div class="global-input">
+      <div class="input-label">
+        <span class="label-text">Total Load (Hoist Pull)</span>
+        <span class="label-value"><span id="totalLoadDisplay">1000</span><span class="unit">LB</span></span>
+      </div>
+      <input id="totalLoad" type="number" value="1000" min="1" step="1">
+    </div>
+
+    <div class="blocks-list" id="blocksList"></div>
+  </div>
+
+  <div class="panel viz-panel">
+    <div class="panel-header">
+      <span><span class="panel-id">02</span> · Schematic Layout</span>
+      <span id="blockCount">0 BLOCKS</span>
+    </div>
+
+    <div class="viz-stage">
+      <div class="viz-corner tl">FIG. 04 — Connected Rigging System</div>
+      <div class="viz-corner tr">DRAG NODES TO MOVE</div>
+      <div class="viz-corner bl" id="totalLoadCorner">Total Load: 1000 lb</div>
+      <div class="viz-corner br">All ropes link block ↔ anchor ↔ load</div>
+      <svg id="svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div class="summary-bar">
+      <div class="stat primary">
+        <div class="stat-label">Highest Block Load</div>
+        <div class="stat-value"><span id="maxLoad">0</span><span class="stat-unit">LB</span></div>
+      </div>
+      <div class="stat cyan">
+        <div class="stat-label">Total Blocks</div>
+        <div class="stat-value"><span id="totalBlocks">0</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Connections</div>
+        <div class="stat-value"><span id="totalLines">0</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Critical Block</div>
+        <div class="stat-value"><span id="criticalBlock">—</span></div>
+      </div>
+    </div>
+
+    <div class="footnote">
+      <strong>FORMULAS</strong> &nbsp;
+      <span class="formula">Block Load = |Σ vector(line_i)|</span> · resultan vektor.
+      <span class="formula">Line Pull = Total Load ÷ Parts of Line</span>.<br>
+      <strong>BADGE</strong> Pill merah <span style="color:var(--red)">F · xxx lb</span> di samping block menampilkan resultant force pada block (gaya yang harus ditanggung). Klik <strong>"Show Vectors"</strong> di toolbar untuk menampilkan arah resultant sebagai panah putus-putus.<br>
+      <strong>TIPS</strong> Tombol <span style="color:var(--red)">×</span> hapus block/line/anchor/load. Drop-down "End → " mengatur ujung tali. Drag node di canvas untuk reposisi.
+    </div>
+  </div>
+
+</div>
+
+<script>
+let totalLoad = 1000;
+let blocks = [];
+let anchors = [];
+let loads = [];
+let blockIdCounter = 1;
+let anchorIdCounter = 1;
+let loadIdCounter = 1;
+let lineIdCounter = 1;
+let showVectors = false;
+
+function uid(prefix) {
+  if (prefix === 'b') return 'b' + (blockIdCounter++);
+  if (prefix === 'a') return 'a' + (anchorIdCounter++);
+  if (prefix === 'l') return 'l' + (loadIdCounter++);
+  return 'line' + (lineIdCounter++);
+}
+
+function getNodeById(id) {
+  if (!id) return null;
+  if (id.startsWith('block:')) return blocks.find(b => b.id === id.slice(6));
+  if (id.startsWith('anchor:')) return anchors.find(a => a.id === id.slice(7));
+  if (id.startsWith('load:')) return loads.find(l => l.id === id.slice(5));
+  return null;
+}
+
+function getLineEndpoint(block, line) {
+  if (line.target && line.target !== 'free') {
+    const node = getNodeById(line.target);
+    if (node) return { x: node.x, y: node.y, connected: true, target: line.target };
+  }
+  const rad = line.angle * Math.PI / 180;
+  return {
+    x: block.x + line.length * Math.cos(rad),
+    y: block.y - line.length * Math.sin(rad),
+    connected: false, target: 'free'
+  };
+}
+
+function angleFromBlockTo(block, x, y) {
+  const dx = x - block.x;
+  const dy = block.y - y;
+  return Math.atan2(dy, dx) * 180 / Math.PI;
+}
+
+function computeBlockLoad(block) {
+  const linePull = totalLoad / Math.max(1, block.parts);
+  let sumX = 0, sumY = 0;
+  block.lines.forEach(line => {
+    const ep = getLineEndpoint(block, line);
+    const dx = ep.x - block.x;
+    const dy = block.y - ep.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 0.01) return;
+    sumX += linePull * (dx / dist);
+    sumY += linePull * (dy / dist);
+  });
+  const mag = Math.sqrt(sumX * sumX + sumY * sumY);
+  const resAngle = Math.atan2(-sumY, -sumX) * 180 / Math.PI;
+  return { magnitude: mag, angle: resAngle, linePull };
+}
+
+const PRESETS = {
+  single: () => {
+    blocks = []; anchors = []; loads = [];
+    blockIdCounter = anchorIdCounter = loadIdCounter = lineIdCounter = 1;
+    const a1 = { id: uid('a'), tag: 'A1', x: 300, y: 120 };
+    const a2 = { id: uid('a'), tag: 'A2', x: 700, y: 120 };
+    const ld = { id: uid('l'), tag: 'L1', x: 500, y: 540 };
+    anchors.push(a1, a2); loads.push(ld);
+    const b = { id: uid('b'), tag: 'A', label: 'Single', x: 500, y: 320, parts: 1, lines: [] };
+    b.lines.push({ id: uid('line'), target: 'anchor:' + a1.id, angle: 135, length: 200 });
+    b.lines.push({ id: uid('line'), target: 'anchor:' + a2.id, angle: 45, length: 200 });
+    b.lines.push({ id: uid('line'), target: 'load:' + ld.id, angle: -90, length: 200 });
+    blocks.push(b);
+  },
+  cdef: () => {
+    blocks = []; anchors = []; loads = [];
+    blockIdCounter = anchorIdCounter = loadIdCounter = lineIdCounter = 1;
+    const aTop1 = { id: uid('a'), tag: 'A1', x: 770, y: 60 };
+    const aTop2 = { id: uid('a'), tag: 'A2', x: 470, y: 80 };
+    const aTop3 = { id: uid('a'), tag: 'A3', x: 250, y: 80 };
+    anchors.push(aTop1, aTop2, aTop3);
+    const aFloor = { id: uid('a'), tag: 'A4', x: 870, y: 540 };
+    anchors.push(aFloor);
+    const ld = { id: uid('l'), tag: 'L1', x: 770, y: 620 };
+    loads.push(ld);
+    const C = { id: uid('b'), tag: 'C', label: '2:1 (0°)', x: 770, y: 350, parts: 2, lines: [] };
+    C.lines.push({ id: uid('line'), target: 'anchor:' + aTop1.id, angle: 90, length: 200 });
+    C.lines.push({ id: uid('line'), target: 'load:' + ld.id, angle: -90, length: 200 });
+    blocks.push(C);
+    const D = { id: uid('b'), tag: 'D', label: '40°', x: 870, y: 200, parts: 1, lines: [] };
+    D.lines.push({ id: uid('line'), target: 'block:' + C.id, angle: -135, length: 200 });
+    D.lines.push({ id: uid('line'), target: 'anchor:' + aFloor.id, angle: -90, length: 280 });
+    blocks.push(D);
+    const E = { id: uid('b'), tag: 'E', label: '130°', x: 470, y: 280, parts: 1, lines: [] };
+    E.lines.push({ id: uid('line'), target: 'anchor:' + aTop2.id, angle: 75, length: 180 });
+    E.lines.push({ id: uid('line'), target: 'block:' + D.id, angle: 25, length: 180 });
+    blocks.push(E);
+    const F = { id: uid('b'), tag: 'F', label: '90°', x: 250, y: 280, parts: 1, lines: [] };
+    F.lines.push({ id: uid('line'), target: 'anchor:' + aTop3.id, angle: 90, length: 180 });
+    F.lines.push({ id: uid('line'), target: 'block:' + E.id, angle: 0, length: 180 });
+    blocks.push(F);
+  },
+  ma2: () => {
+    blocks = []; anchors = []; loads = [];
+    blockIdCounter = anchorIdCounter = loadIdCounter = lineIdCounter = 1;
+    const a1 = { id: uid('a'), tag: 'A1', x: 400, y: 80 };
+    const a2 = { id: uid('a'), tag: 'A2', x: 600, y: 80 };
+    anchors.push(a1, a2);
+    const ld = { id: uid('l'), tag: 'L1', x: 500, y: 560 };
+    loads.push(ld);
+    const b = { id: uid('b'), tag: 'P1', label: '2:1 Pulley', x: 500, y: 320, parts: 2, lines: [] };
+    b.lines.push({ id: uid('line'), target: 'anchor:' + a1.id, angle: 110, length: 250 });
+    b.lines.push({ id: uid('line'), target: 'anchor:' + a2.id, angle: 70, length: 250 });
+    b.lines.push({ id: uid('line'), target: 'load:' + ld.id, angle: -90, length: 240 });
+    blocks.push(b);
+  },
+  chain: () => {
+    blocks = []; anchors = []; loads = [];
+    blockIdCounter = anchorIdCounter = loadIdCounter = lineIdCounter = 1;
+    const a1 = { id: uid('a'), tag: 'A1', x: 200, y: 80 };
+    const a2 = { id: uid('a'), tag: 'A2', x: 800, y: 80 };
+    anchors.push(a1, a2);
+    const ld = { id: uid('l'), tag: 'L1', x: 500, y: 560 };
+    loads.push(ld);
+    const B1 = { id: uid('b'), tag: 'B1', label: 'Left', x: 350, y: 280, parts: 1, lines: [] };
+    const B2 = { id: uid('b'), tag: 'B2', label: 'Right', x: 650, y: 280, parts: 1, lines: [] };
+    const B3 = { id: uid('b'), tag: 'B3', label: 'Bottom', x: 500, y: 420, parts: 1, lines: [] };
+    B1.lines.push({ id: uid('line'), target: 'anchor:' + a1.id, angle: 135, length: 220 });
+    B1.lines.push({ id: uid('line'), target: 'block:' + B3.id, angle: -45, length: 220 });
+    B2.lines.push({ id: uid('line'), target: 'anchor:' + a2.id, angle: 45, length: 220 });
+    B2.lines.push({ id: uid('line'), target: 'block:' + B3.id, angle: -135, length: 220 });
+    B3.lines.push({ id: uid('line'), target: 'block:' + B1.id, angle: 135, length: 220 });
+    B3.lines.push({ id: uid('line'), target: 'block:' + B2.id, angle: 45, length: 220 });
+    B3.lines.push({ id: uid('line'), target: 'load:' + ld.id, angle: -90, length: 200 });
+    blocks.push(B1, B2, B3);
+  }
+};
+
+function loadPreset(name) { PRESETS[name](); render(); }
+
+function addBlock() {
+  const tag = String.fromCharCode(64 + blocks.length + 1);
+  blocks.push({
+    id: uid('b'), tag: tag, label: 'Custom',
+    x: 400 + Math.random() * 200, y: 280 + Math.random() * 100,
+    parts: 1,
+    lines: [
+      { id: uid('line'), target: 'free', angle: 135, length: 180 },
+      { id: uid('line'), target: 'free', angle: 45, length: 180 }
+    ]
+  });
+  render();
+}
+function removeBlock(id) {
+  blocks = blocks.filter(b => b.id !== id);
+  blocks.forEach(b => b.lines.forEach(line => { if (line.target === 'block:' + id) line.target = 'free'; }));
+  render();
+}
+function addAnchor() {
+  const tag = 'A' + (anchors.length + 1);
+  anchors.push({ id: uid('a'), tag: tag, x: 200 + Math.random() * 600, y: 80 + Math.random() * 60 });
+  render();
+}
+function removeAnchor(id) {
+  anchors = anchors.filter(a => a.id !== id);
+  blocks.forEach(b => b.lines.forEach(line => { if (line.target === 'anchor:' + id) line.target = 'free'; }));
+  render();
+}
+function addLoad() {
+  const tag = 'L' + (loads.length + 1);
+  loads.push({ id: uid('l'), tag: tag, x: 300 + Math.random() * 400, y: 540 + Math.random() * 60 });
+  render();
+}
+function removeLoad(id) {
+  loads = loads.filter(l => l.id !== id);
+  blocks.forEach(b => b.lines.forEach(line => { if (line.target === 'load:' + id) line.target = 'free'; }));
+  render();
+}
+function addLine(blockId) {
+  const b = blocks.find(b => b.id === blockId);
+  if (b && b.lines.length < 8) {
+    const avgAngle = b.lines.length > 0 ? b.lines.reduce((a, l) => a + l.angle, 0) / b.lines.length : 90;
+    b.lines.push({ id: uid('line'), target: 'free', angle: avgAngle, length: 180 });
+    render();
+  }
+}
+function removeLine(blockId, lineIdx) {
+  const b = blocks.find(b => b.id === blockId);
+  if (b && b.lines.length > 0) { b.lines.splice(lineIdx, 1); render(); }
+}
+function clearAll() {
+  if (!confirm('Hapus semua block, anchor, dan load?')) return;
+  blocks = []; anchors = []; loads = [];
+  blockIdCounter = anchorIdCounter = loadIdCounter = lineIdCounter = 1;
+  render();
+}
+
+function getConnectionOptions(currentBlockId, currentTarget) {
+  let opts = `<option value="free"${currentTarget === 'free' ? ' selected' : ''}>Free / unconnected</option>`;
+  if (anchors.length > 0) {
+    opts += '<optgroup label="Anchors">';
+    anchors.forEach(a => {
+      const v = 'anchor:' + a.id;
+      opts += `<option value="${v}"${currentTarget === v ? ' selected' : ''}>⚓ Anchor ${a.tag}</option>`;
+    });
+    opts += '</optgroup>';
+  }
+  if (loads.length > 0) {
+    opts += '<optgroup label="Loads">';
+    loads.forEach(l => {
+      const v = 'load:' + l.id;
+      opts += `<option value="${v}"${currentTarget === v ? ' selected' : ''}>⬛ Load ${l.tag}</option>`;
+    });
+    opts += '</optgroup>';
+  }
+  const otherBlocks = blocks.filter(b => b.id !== currentBlockId);
+  if (otherBlocks.length > 0) {
+    opts += '<optgroup label="Blocks">';
+    otherBlocks.forEach(b => {
+      const v = 'block:' + b.id;
+      opts += `<option value="${v}"${currentTarget === v ? ' selected' : ''}>○ Block ${b.tag}</option>`;
+    });
+    opts += '</optgroup>';
+  }
+  return opts;
+}
+
+function renderControls() {
+  const list = document.getElementById('blocksList');
+  list.innerHTML = '';
+
+  if (blocks.length === 0 && anchors.length === 0 && loads.length === 0) {
+    list.innerHTML = '<div class="empty-state">EMPTY — PICK A PRESET<br>OR ADD ELEMENTS</div>';
+    return;
+  }
+
+  if (anchors.length > 0 || loads.length > 0) {
+    const fixedSection = document.createElement('div');
+    fixedSection.style.cssText = 'padding: 14px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line);';
+    let html = '<div style="font-family: \'JetBrains Mono\', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 10px;">Fixed Points</div><div class="fixed-pills">';
+    anchors.forEach(a => {
+      html += `<div class="fixed-pill anchor"><span>⚓ ${a.tag}</span><button class="line-del-btn" data-act="removeAnchor" data-id="${a.id}">×</button></div>`;
+    });
+    loads.forEach(l => {
+      html += `<div class="fixed-pill load"><span>⬛ ${l.tag}</span><button class="line-del-btn" data-act="removeLoad" data-id="${l.id}">×</button></div>`;
+    });
+    html += '</div>';
+    fixedSection.innerHTML = html;
+    list.appendChild(fixedSection);
+  }
+
+  blocks.forEach(block => {
+    const calc = computeBlockLoad(block);
+    const card = document.createElement('div');
+    card.className = 'block-card';
+    card.dataset.blockId = block.id;
+
+    const linesHTML = block.lines.map((line, i) => {
+      const ep = getLineEndpoint(block, line);
+      const actualAngle = angleFromBlockTo(block, ep.x, ep.y);
+      return `
+        <div class="line-item" data-line-idx="${i}">
+          <div class="line-item-head">
+            <div class="line-id">${i + 1}</div>
+            <div class="line-meta">
+              <span>ANGLE</span>
+              <span class="v">${actualAngle.toFixed(0)}°</span>
+            </div>
+            <button class="line-del-btn" data-act="removeLine" title="Remove line">×</button>
+          </div>
+          ${ep.connected ? '' : `<input type="range" min="-180" max="180" step="1" value="${line.angle}" data-act="lineAngle">`}
+          <div class="conn-row">
+            <label>End →</label>
+            <select class="conn-select" data-act="lineTarget">
+              ${getConnectionOptions(block.id, line.target)}
+            </select>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="block-card-head">
+        <div class="block-tag">${block.tag}<span class="small">${block.label}</span></div>
+        <div class="block-actions">
+          <button class="block-btn" data-act="addLine" title="Add line">+</button>
+          <button class="block-btn danger" data-act="removeBlock" title="Remove block">×</button>
+        </div>
+      </div>
+      <div class="block-row">
+        <span class="row-label">Block Load</span>
+        <span class="row-value big">${calc.magnitude.toFixed(0)} lb</span>
+      </div>
+      <div class="block-row">
+        <span class="row-label">Line Pull</span>
+        <span class="row-value">${calc.linePull.toFixed(0)} lb</span>
+      </div>
+      <div class="mini-slider">
+        <div class="slider-head">
+          <span>Parts of Line</span>
+          <span class="slider-val">${block.parts}:1</span>
+        </div>
+        <input type="range" min="1" max="6" step="1" value="${block.parts}" data-act="parts">
+      </div>
+      <div class="lines-list">
+        <div class="lines-list-head">
+          <span>${block.lines.length} Line${block.lines.length !== 1 ? 's' : ''}</span>
+          ${block.lines.length < 8 ? '<button class="add-line-btn" data-act="addLine">+ ADD LINE</button>' : ''}
+        </div>
+        ${linesHTML || '<div style="color: var(--ink-faint); font-size: 10px; padding: 8px 0; text-align: center;">NO LINES</div>'}
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+document.getElementById('blocksList').addEventListener('input', (e) => {
+  const card = e.target.closest('.block-card');
+  if (!card) return;
+  const block = blocks.find(b => b.id === card.dataset.blockId);
+  if (!block) return;
+  const act = e.target.dataset.act;
+  if (act === 'parts') {
+    block.parts = parseInt(e.target.value);
+    render();
+  } else if (act === 'lineAngle') {
+    const idx = parseInt(e.target.closest('.line-item').dataset.lineIdx);
+    block.lines[idx].angle = parseFloat(e.target.value);
+    render();
+  }
+});
+
+document.getElementById('blocksList').addEventListener('change', (e) => {
+  if (e.target.dataset.act === 'lineTarget') {
+    const card = e.target.closest('.block-card');
+    const block = blocks.find(b => b.id === card.dataset.blockId);
+    const idx = parseInt(e.target.closest('.line-item').dataset.lineIdx);
+    block.lines[idx].target = e.target.value;
+    render();
+  }
+});
+
+document.getElementById('blocksList').addEventListener('click', (e) => {
+  const act = e.target.dataset.act;
+  if (!act) return;
+  if (act === 'removeAnchor') { removeAnchor(e.target.dataset.id); return; }
+  if (act === 'removeLoad') { removeLoad(e.target.dataset.id); return; }
+  const card = e.target.closest('.block-card');
+  if (!card) return;
+  const blockId = card.dataset.blockId;
+  if (act === 'removeBlock') removeBlock(blockId);
+  else if (act === 'addLine') addLine(blockId);
+  else if (act === 'removeLine') {
+    const idx = parseInt(e.target.closest('.line-item').dataset.lineIdx);
+    removeLine(blockId, idx);
+  }
+});
+
+document.getElementById('totalLoad').addEventListener('input', (e) => {
+  totalLoad = parseFloat(e.target.value) || 0;
+  document.getElementById('totalLoadDisplay').textContent = totalLoad.toFixed(0);
+  document.getElementById('totalLoadCorner').textContent = `Total Load: ${totalLoad.toFixed(0)} lb`;
+  render();
+});
+document.getElementById('addBlockBtn').addEventListener('click', addBlock);
+document.getElementById('addAnchorBtn').addEventListener('click', addAnchor);
+document.getElementById('addLoadBtn').addEventListener('click', addLoad);
+document.getElementById('clearAllBtn').addEventListener('click', clearAll);
+document.getElementById('toggleVectorBtn').addEventListener('click', (e) => {
+  showVectors = !showVectors;
+  e.target.textContent = showVectors ? '● Hide Vectors' : '◌ Show Vectors';
+  e.target.classList.toggle('primary', showVectors);
+  renderViz();
+});
+document.querySelectorAll('.tb-btn[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+});
+
+const svg = document.getElementById('svg');
+const NS = "http://www.w3.org/2000/svg";
+
+function el(name, attrs, parent = svg) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+function txt(x, y, t, cls = 'annotation', parent = svg) {
+  const e = el("text", { x, y, class: cls }, parent);
+  e.textContent = t;
+  return e;
+}
+
+let dragging = null;
+function getSVGPoint(clientX, clientY) {
+  const pt = svg.createSVGPoint();
+  pt.x = clientX; pt.y = clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function renderViz() {
+  svg.innerHTML = '';
+  const defs = el('defs', {});
+  const arrowCyan = el('marker', { id: 'arrCyan', markerWidth: 10, markerHeight: 10, refX: 8, refY: 5, orient: 'auto' }, defs);
+  el('polygon', { points: '0 0, 10 5, 0 10', fill: '#4dd0e1' }, arrowCyan);
+  const arrowRed = el('marker', { id: 'arrRed', markerWidth: 12, markerHeight: 12, refX: 9, refY: 6, orient: 'auto' }, defs);
+  el('polygon', { points: '0 0, 12 6, 0 12', fill: '#ff4757' }, arrowRed);
+
+  if (blocks.length === 0 && anchors.length === 0 && loads.length === 0) {
+    const t = txt(500, 340, '— EMPTY CANVAS —', 'annotation');
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('font-size', '14');
+    const t2 = txt(500, 365, 'Pick a preset or add elements', 'annotation');
+    t2.setAttribute('text-anchor', 'middle');
+    t2.setAttribute('font-size', '11');
+    document.getElementById('blockCount').textContent = '0 BLOCKS';
+    return;
+  }
+
+  const computed = blocks.map(b => ({ block: b, calc: computeBlockLoad(b) }));
+  const maxLoad = Math.max(...computed.map(c => c.calc.magnitude), 1);
+
+  // ANCHORS
+  anchors.forEach(a => {
+    const hatchW = 50;
+    for (let i = 0; i < 5; i++) {
+      el('line', {
+        x1: a.x - hatchW / 2 + i * (hatchW / 4),
+        y1: a.y - 16,
+        x2: a.x - hatchW / 2 + i * (hatchW / 4) - 8,
+        y2: a.y - 24,
+        stroke: '#00d18f', 'stroke-width': 1.5,
+        'pointer-events': 'none'
+      });
+    }
+    el('line', {
+      x1: a.x - hatchW / 2, y1: a.y - 16,
+      x2: a.x + hatchW / 2, y2: a.y - 16,
+      stroke: '#00d18f', 'stroke-width': 2,
+      'pointer-events': 'none'
+    });
+    el('circle', {
+      cx: a.x, cy: a.y, r: 10,
+      fill: '#0f1319', stroke: '#00d18f', 'stroke-width': 2,
+      class: 'draggable-node',
+      'data-node-type': 'anchor', 'data-node-id': a.id
+    });
+    el('circle', { cx: a.x, cy: a.y, r: 3, fill: '#00d18f', 'pointer-events': 'none' });
+    const tg = txt(a.x, a.y - 30, a.tag, 'annotation');
+    tg.setAttribute('text-anchor', 'middle');
+    tg.setAttribute('fill', '#00d18f');
+    tg.setAttribute('font-size', '10');
+    tg.setAttribute('font-weight', '700');
+    tg.setAttribute('pointer-events', 'none');
+  });
+
+  // LOADS
+  loads.forEach(l => {
+    const w = 60, h = 36;
+    el('rect', {
+      x: l.x - w / 2, y: l.y - h / 2,
+      width: w, height: h,
+      fill: '#1d232e', stroke: '#ff4757', 'stroke-width': 2,
+      class: 'draggable-node',
+      'data-node-type': 'load', 'data-node-id': l.id,
+      rx: 2
+    });
+    [[l.x - w/2, l.y - h/2], [l.x + w/2, l.y - h/2], [l.x - w/2, l.y + h/2], [l.x + w/2, l.y + h/2]].forEach(([x, y]) => {
+      el('circle', { cx: x, cy: y, r: 2, fill: '#ff4757', 'pointer-events': 'none' });
+    });
+    const lt = txt(l.x, l.y + 4, l.tag, 'annotation');
+    lt.setAttribute('text-anchor', 'middle');
+    lt.setAttribute('fill', '#ff4757');
+    lt.setAttribute('font-size', '11');
+    lt.setAttribute('font-weight', '700');
+    lt.setAttribute('pointer-events', 'none');
+    const tt = txt(l.x, l.y + h/2 + 14, 'LOAD', 'annotation');
+    tt.setAttribute('text-anchor', 'middle');
+    tt.setAttribute('font-size', '8');
+    tt.setAttribute('letter-spacing', '0.15em');
+    tt.setAttribute('pointer-events', 'none');
+  });
+
+  // LINES
+  computed.forEach(({ block, calc }) => {
+    const linePull = calc.linePull;
+    block.lines.forEach((line, i) => {
+      const ep = getLineEndpoint(block, line);
+      const dx = ep.x - block.x;
+      const dy = ep.y - block.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 0.01) return;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const pulleyR = 22;
+      const sx = block.x + pulleyR * ux;
+      const sy = block.y + pulleyR * uy;
+      let exX = ep.x, exY = ep.y;
+      if (line.target && line.target.startsWith('block:')) {
+        exX = ep.x - pulleyR * ux;
+        exY = ep.y - pulleyR * uy;
+      } else if (line.target && line.target.startsWith('load:')) {
+        exX = ep.x - 18 * ux;
+        exY = ep.y - 12 * uy;
+      } else if (line.target && line.target.startsWith('anchor:')) {
+        exX = ep.x - 10 * ux;
+        exY = ep.y - 10 * uy;
+      }
+      el('line', {
+        x1: sx, y1: sy, x2: exX, y2: exY,
+        stroke: '#4dd0e1', 'stroke-width': 7, opacity: 0.15,
+        'stroke-linecap': 'round'
+      });
+      const lineAttrs = {
+        x1: sx, y1: sy, x2: exX, y2: exY,
+        stroke: '#4dd0e1', 'stroke-width': 2.5, 'stroke-linecap': 'round'
+      };
+      if (!ep.connected) {
+        lineAttrs['marker-end'] = 'url(#arrCyan)';
+        lineAttrs['stroke-dasharray'] = '6 3';
+      }
+      el('line', lineAttrs);
+      if (!ep.connected) {
+        el('circle', {
+          cx: ep.x, cy: ep.y, r: 5,
+          fill: '#0f1319', stroke: '#4dd0e1', 'stroke-width': 1.5,
+          'stroke-dasharray': '2 2'
+        });
+      }
+      const midX = (sx + exX) / 2;
+      const midY = (sy + exY) / 2;
+      const perpX = -uy * 12;
+      const perpY = ux * 12;
+      const text = `${linePull.toFixed(0)}`;
+      const pillW = text.length * 7 + 12;
+      el('rect', {
+        x: midX + perpX - pillW / 2,
+        y: midY + perpY - 9,
+        width: pillW, height: 18,
+        fill: '#0f1319', stroke: '#4dd0e1',
+        'stroke-width': 1, rx: 2
+      });
+      const tx = txt(midX + perpX, midY + perpY + 4, text, 'annotation annotation-cyan');
+      tx.setAttribute('text-anchor', 'middle');
+      tx.setAttribute('font-size', '10');
+    });
+  });
+
+  // BLOCKS (on top of lines)
+  computed.forEach(({ block, calc }) => {
+    const cx = block.x;
+    const cy = block.y;
+    const pulleyR = 22;
+
+    if (calc.magnitude > 0.01) {
+      const resRad = calc.angle * Math.PI / 180;
+      const resDx = Math.cos(resRad);
+      const resDy = -Math.sin(resRad);
+
+      // === VECTOR ARROW (only when toggle is ON) ===
+      if (showVectors) {
+        const resLen = 28 + (calc.magnitude / maxLoad) * 50;
+        const resStartX = cx + (pulleyR + 2) * resDx;
+        const resStartY = cy + (pulleyR + 2) * resDy;
+        const resEndX = cx + (pulleyR + resLen) * resDx;
+        const resEndY = cy + (pulleyR + resLen) * resDy;
+
+        // Glow background
+        el('line', {
+          x1: resStartX, y1: resStartY,
+          x2: resEndX, y2: resEndY,
+          stroke: '#ff4757', 'stroke-width': 6, opacity: 0.15,
+          'stroke-linecap': 'round'
+        });
+        // Thinner arrow with double-stroke style (clearly NOT a rope)
+        el('line', {
+          x1: resStartX, y1: resStartY,
+          x2: resEndX, y2: resEndY,
+          stroke: '#ff4757', 'stroke-width': 1.5,
+          'stroke-dasharray': '8 2',
+          'marker-end': 'url(#arrRed)'
+        });
+        // Tiny "F" label near arrow tail
+        const fLblX = cx + (pulleyR + 14) * resDx + (-resDy) * 10;
+        const fLblY = cy + (pulleyR + 14) * resDy + (resDx) * 10;
+        const fl = txt(fLblX, fLblY + 3, 'F', 'annotation annotation-red');
+        fl.setAttribute('text-anchor', 'middle');
+        fl.setAttribute('font-size', '10');
+        fl.setAttribute('font-style', 'italic');
+        fl.setAttribute('font-weight', '700');
+      }
+
+      // === BADGE (always shown) — placed in resultant direction but at fixed distance ===
+      // Use shorter offset so badge stays close to block, makes it clear it's a label not a rope
+      const badgeDist = pulleyR + 16;
+      const bx = cx + badgeDist * resDx;
+      const by = cy + badgeDist * resDy;
+
+      // Position badge so it's offset from block, in the direction of resultant
+      const blText = `${calc.magnitude.toFixed(0)} lb`;
+      const blW = blText.length * 7 + 32; // extra width for "F:" prefix and icon
+
+      // Badge background (red bordered pill with subtle fill)
+      el('rect', {
+        x: bx - blW / 2, y: by - 11,
+        width: blW, height: 22,
+        fill: 'rgba(255, 71, 87, 0.08)',
+        stroke: '#ff4757',
+        'stroke-width': 1.2,
+        rx: 11,
+        'pointer-events': 'none'
+      });
+
+      // Small "F" indicator circle on left side of pill
+      el('circle', {
+        cx: bx - blW / 2 + 11, cy: by,
+        r: 7,
+        fill: '#ff4757',
+        'pointer-events': 'none'
+      });
+      const fLetter = txt(bx - blW / 2 + 11, by + 3, 'F', 'annotation');
+      fLetter.setAttribute('text-anchor', 'middle');
+      fLetter.setAttribute('fill', '#0a0d12');
+      fLetter.setAttribute('font-size', '9');
+      fLetter.setAttribute('font-weight', '700');
+      fLetter.setAttribute('font-style', 'italic');
+      fLetter.setAttribute('pointer-events', 'none');
+
+      // Block load value
+      const blt = txt(bx + 4, by + 4, blText, 'annotation annotation-red');
+      blt.setAttribute('text-anchor', 'middle');
+      blt.setAttribute('font-size', '10');
+      blt.setAttribute('font-weight', '700');
+      blt.setAttribute('pointer-events', 'none');
+    }
+
+    el('circle', {
+      cx: cx, cy: cy, r: pulleyR,
+      fill: '#1d232e', stroke: '#ff6b1a', 'stroke-width': 2.2,
+      class: 'draggable-node',
+      'data-node-type': 'block', 'data-node-id': block.id
+    });
+    el('circle', {
+      cx: cx, cy: cy, r: pulleyR - 4,
+      fill: 'none', stroke: '#3d4759',
+      'stroke-width': 1, 'stroke-dasharray': '2 2',
+      'pointer-events': 'none'
+    });
+    el('circle', { cx: cx, cy: cy, r: 4, fill: '#0a0d12', stroke: '#ff6b1a', 'stroke-width': 1.5, 'pointer-events': 'none' });
+    el('circle', { cx: cx, cy: cy, r: 1.5, fill: '#ff6b1a', 'pointer-events': 'none' });
+
+    const tagY = cy - pulleyR - 10;
+    const tagText = block.tag;
+    const tagW = tagText.length * 9 + 12;
+    el('rect', {
+      x: cx - tagW / 2, y: tagY - 12,
+      width: tagW, height: 16,
+      fill: '#ff6b1a', rx: 2, 'pointer-events': 'none'
+    });
+    const tg = txt(cx, tagY - 1, tagText, 'annotation');
+    tg.setAttribute('text-anchor', 'middle');
+    tg.setAttribute('fill', '#0a0d12');
+    tg.setAttribute('font-size', '10');
+    tg.setAttribute('font-weight', '700');
+    tg.setAttribute('font-family', 'JetBrains Mono, monospace');
+    tg.setAttribute('pointer-events', 'none');
+
+    if (block.parts > 1) {
+      const pX = cx + pulleyR + 4;
+      const pY = cy + pulleyR + 4;
+      el('rect', {
+        x: pX, y: pY - 12, width: 28, height: 14,
+        fill: '#0f1319', stroke: '#4dd0e1',
+        'stroke-width': 1, rx: 2, 'pointer-events': 'none'
+      });
+      const pt = txt(pX + 14, pY - 1, `${block.parts}:1`, 'annotation annotation-cyan');
+      pt.setAttribute('text-anchor', 'middle');
+      pt.setAttribute('font-size', '9');
+      pt.setAttribute('font-weight', '700');
+      pt.setAttribute('pointer-events', 'none');
+    }
+  });
+
+  const totalLines = blocks.reduce((s, b) => s + b.lines.length, 0);
+  if (computed.length > 0) {
+    const maxBlock = computed.reduce((m, c) => c.calc.magnitude > m.calc.magnitude ? c : m, computed[0]);
+    document.getElementById('maxLoad').textContent = maxBlock.calc.magnitude.toFixed(0);
+    document.getElementById('criticalBlock').textContent = maxBlock.block.tag;
+  } else {
+    document.getElementById('maxLoad').textContent = '0';
+    document.getElementById('criticalBlock').textContent = '—';
+  }
+  document.getElementById('totalBlocks').textContent = blocks.length;
+  document.getElementById('totalLines').textContent = totalLines;
+  document.getElementById('blockCount').textContent = `${blocks.length} BLOCK${blocks.length !== 1 ? 'S' : ''} · ${anchors.length} ANCHOR${anchors.length !== 1 ? 'S' : ''} · ${loads.length} LOAD${loads.length !== 1 ? 'S' : ''}`;
+}
+
+function startDrag(target, clientX, clientY) {
+  if (!target.classList || !target.classList.contains('draggable-node')) return null;
+  const type = target.getAttribute('data-node-type');
+  const id = target.getAttribute('data-node-id');
+  let node = null;
+  if (type === 'block') node = blocks.find(b => b.id === id);
+  else if (type === 'anchor') node = anchors.find(a => a.id === id);
+  else if (type === 'load') node = loads.find(l => l.id === id);
+  if (!node) return null;
+  const pt = getSVGPoint(clientX, clientY);
+  return { node, type, dx: pt.x - node.x, dy: pt.y - node.y };
+}
+
+svg.addEventListener('mousedown', (e) => {
+  const d = startDrag(e.target, e.clientX, e.clientY);
+  if (d) { dragging = d; e.preventDefault(); }
+});
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  const pt = getSVGPoint(e.clientX, e.clientY);
+  dragging.node.x = Math.max(40, Math.min(960, pt.x - dragging.dx));
+  dragging.node.y = Math.max(40, Math.min(660, pt.y - dragging.dy));
+  renderViz();
+});
+window.addEventListener('mouseup', () => { dragging = null; });
+
+svg.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 0) return;
+  const d = startDrag(e.target, e.touches[0].clientX, e.touches[0].clientY);
+  if (d) { dragging = d; e.preventDefault(); }
+}, { passive: false });
+window.addEventListener('touchmove', (e) => {
+  if (!dragging || e.touches.length === 0) return;
+  const pt = getSVGPoint(e.touches[0].clientX, e.touches[0].clientY);
+  dragging.node.x = Math.max(40, Math.min(960, pt.x - dragging.dx));
+  dragging.node.y = Math.max(40, Math.min(660, pt.y - dragging.dy));
+  renderViz();
+  e.preventDefault();
+}, { passive: false });
+window.addEventListener('touchend', () => { dragging = null; });
+
+function render() { renderControls(); renderViz(); }
+loadPreset('cdef');
+</script>
+</body>
+</html>
